@@ -126,7 +126,6 @@ VISIBILITY_LEVELS_MODEL_LOADING = {
     'evaluation': 3,
     'control': 4,
 }
-DELAY = 0.001
 
 
 nest_asyncio.apply()
@@ -156,7 +155,7 @@ class State(rx.State):
 
     async def on_load(self: Self) -> AsyncGenerator:
         """Event on page load."""
-        message = """You can create or load a dataloader to grab historical and fixtures
+        self.streamed_message = """You can create or load a dataloader to grab historical and fixtures
         data. Plus, you can create or load a betting model to test how it performs and find value bets for
         upcoming games.
         <br><br>
@@ -171,11 +170,7 @@ class State(rx.State):
 
         <strong>Modelling, Load</strong><br>
         Load an existing betting model."""
-        self.streamed_message = ''
-        for char in message:
-            await asyncio.sleep(DELAY)
-            self.streamed_message += char
-            yield
+
 
     @rx.event
     async def submit_state(self: Self) -> AsyncGenerator:
@@ -250,13 +245,8 @@ class DataloaderCreationState(DataloaderState):
 
     async def on_load(self: Self) -> AsyncGenerator:
         """Event on page load."""
-        message = """Begin by selecting your sport. Currently, only soccer is
+        self.streamed_message = """Begin by selecting your sport. Currently, only soccer is
         available, but more sports will be added soon!"""
-        self.streamed_message = ''
-        for char in message:
-            await asyncio.sleep(DELAY)
-            self.streamed_message += char
-            yield
 
     @staticmethod
     def process_form_data(form_data: dict[str, str]) -> list[str]:
@@ -374,7 +364,7 @@ class DataloaderCreationState(DataloaderState):
             self.divisions = [int(division) for division in DEFAULT_PARAM_CHECKED['divisions']]
             self.loading = False
             yield
-            message = """You can configure the dataloader by selecting the type of training data to include. The
+            self.streamed_message = """You can configure the dataloader by selecting the type of training data to include. The
             fixtures data follow the same schema, ensuring consistency for applying machine learning
             models during training and inference.<br><br>
 
@@ -384,18 +374,13 @@ class DataloaderCreationState(DataloaderState):
             <strong>Fixtures data</strong><br>
             The selection of leagues, divisions, and years does not impact the fixtures data, which includes all
             upcoming matches."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
         elif self.visibility_level == VISIBILITY_LEVELS_DATALOADER_CREATION['parameters']:
             self.update_params()
             self.param_grid = [{k: [v] for k, v in param.items()} for param in self.params]
             self.odds_types = DATALOADERS[self.sport_selection](self.param_grid).get_odds_types()
             self.loading = False
             yield
-            message = """The training data consists of input, output, and odds, while the fixtures include only
+            self.streamed_message = """The training data consists of input, output, and odds, while the fixtures include only
             input and odds.<br><br>
 
             <strong>Training data</strong><br>
@@ -406,11 +391,7 @@ class DataloaderCreationState(DataloaderState):
             <strong>Fixtures data</strong><br>
             The selections made for the training data affect the fixtures data because their schema aligns
             with the schema of the training data."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+
         elif self.visibility_level == VISIBILITY_LEVELS_DATALOADER_CREATION['training_parameters']:
             dataloader = DATALOADERS[self.sport_selection](self.param_grid)
             X_train, Y_train, O_train = dataloader.extract_train_data(
@@ -533,12 +514,8 @@ class DataloaderLoadingState(DataloaderState):
 
     async def on_load(self: Self) -> AsyncGenerator:
         """Event on page load."""
-        message = """Select a dataloader file to extract the latest training and fixtures data."""
-        self.streamed_message = ''
-        for char in message:
-            await asyncio.sleep(DELAY)
-            self.streamed_message += char
-            yield
+        self.streamed_message = """Select a dataloader file to extract the latest training and fixtures data."""
+
 
     @rx.event
     async def handle_dataloader_upload(self: Self, files: list[rx.UploadFile]) -> AsyncGenerator:
@@ -554,20 +531,11 @@ class DataloaderLoadingState(DataloaderState):
         dataloader = cloudpickle.loads(bytes(cast(str, self.dataloader_serialized), 'iso8859_16'))
         if not isinstance(dataloader, BaseDataLoader):
             self.dataloader_error = True
-            message = """Uploaded file is not a dataloader. Please try again."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is not a dataloader. Please try again."""
         else:
             self.dataloader_error = False
-            message = """Uploaded file is a dataloader. You may proceed to the next step."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is a dataloader. You may proceed to the next step."""
+
 
     @rx.event
     def download_dataloader(self: Self) -> EventSpec:
@@ -745,7 +713,7 @@ class ModelCreationState(State):
 
     async def on_load(self: Self) -> AsyncGenerator:
         """Event on page load."""
-        message = """Begin by selecting a betting model. Currently, three options are available.<br><br>
+        self.streamed_message = """Begin by selecting a betting model. Currently, three options are available.<br><br>
 
         <strong>Odds Comparison Model</strong><br>
         Calculates probabilities based on average odds and identifies value bets.<br><br>
@@ -757,11 +725,7 @@ class ModelCreationState(State):
         <strong>Gradient Boosting Model</strong><br>
         Fits a gradient boosting classifier to the training data with various
         hyperparameters, also handling categorical and missing values."""
-        self.streamed_message = ''
-        for char in message:
-            await asyncio.sleep(DELAY)
-            self.streamed_message += char
-            yield
+
 
     @rx.event
     def download_model(self: Self) -> EventSpec:
@@ -783,20 +747,12 @@ class ModelCreationState(State):
         dataloader = cloudpickle.loads(bytes(cast(str, self.dataloader_serialized), 'iso8859_16'))
         if not isinstance(dataloader, BaseDataLoader):
             self.dataloader_error = True
-            message = """Uploaded file is not a dataloader. Please try again."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is not a dataloader. Please try again."""
+
         else:
             self.dataloader_error = False
-            message = """Uploaded file is a dataloader. You may proceed to the next step."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is a dataloader. You may proceed to the next step."""
+
 
     @rx.event
     async def submit_state(self: Self) -> AsyncGenerator:
@@ -806,18 +762,14 @@ class ModelCreationState(State):
         if self.visibility_level == VISIBILITY_LEVELS_MODEL_CREATION['model']:
             self.loading = False
             yield
-            message = (
+            self.streamed_message = (
                 """Upload a dataloader to use with the model for backtesting its performance or finding value bets."""
             )
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+
         elif self.visibility_level == VISIBILITY_LEVELS_MODEL_CREATION['dataloader']:
             self.loading = False
             yield
-            message = """Choose whether to backtest the model or predict value bets.<br><br>
+            self.streamed_message = """Choose whether to backtest the model or predict value bets.<br><br>
 
             Backtesting uses 3-fold time ordered cross-validation with a constant betting
             stake of 50 and an initial cash balance of 10000. After backtesting, the
@@ -825,11 +777,6 @@ class ModelCreationState(State):
 
             The model can also predict value bets using the fixtures data. The model is fitted
             to the entire training set before making predictions."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
         elif self.visibility_level == VISIBILITY_LEVELS_MODEL_CREATION['evaluation']:
             dataloader = cloudpickle.loads(bytes(cast(str, self.dataloader_serialized), 'iso8859_16'))
             if hasattr(dataloader, 'odds_type_') and hasattr(dataloader, 'drop_na_thres_'):
@@ -926,12 +873,8 @@ class ModelLoadingState(State):
 
     async def on_load(self: Self) -> AsyncGenerator:
         """Event on page load."""
-        message = """Upload a dataloader and a betting model to backtest performance or identify value bets."""
-        self.streamed_message = ''
-        for char in message:
-            await asyncio.sleep(DELAY)
-            self.streamed_message += char
-            yield
+        self.streamed_message = """Upload a dataloader and a betting model to backtest performance or identify value bets."""
+
 
     @rx.event
     def download_model(self: Self) -> EventSpec:
@@ -953,20 +896,12 @@ class ModelLoadingState(State):
         dataloader = cloudpickle.loads(bytes(cast(str, self.dataloader_serialized), 'iso8859_16'))
         if not isinstance(dataloader, BaseDataLoader):
             self.dataloader_error = True
-            message = """Uploaded file is not a dataloader. Please try again."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is not a dataloader. Please try again."""
+
         else:
             self.dataloader_error = False
-            message = """Uploaded file is a dataloader. You may proceed to the next step."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is a dataloader. You may proceed to the next step."""
+
 
     @rx.event
     async def handle_model_upload(self: Self, files: list[rx.UploadFile]) -> AsyncGenerator:
@@ -982,20 +917,12 @@ class ModelLoadingState(State):
         model = cloudpickle.loads(bytes(cast(str, self.model_serialized), 'iso8859_16'))
         if not isinstance(model, BaseBettor):
             self.model_error = True
-            message = """Uploaded file is not a betting model. Please try again."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is not a betting model. Please try again."""
+
         else:
             self.model_error = False
-            message = """Uploaded file is a betting model. You may proceed to the next step."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+            self.streamed_message = """Uploaded file is a betting model. You may proceed to the next step."""
+
 
     @rx.event
     async def submit_state(self: Self) -> AsyncGenerator:
@@ -1005,7 +932,7 @@ class ModelLoadingState(State):
         if self.visibility_level == VISIBILITY_LEVELS_MODEL_LOADING['dataloader_model']:
             self.loading = False
             yield
-            message = """Choose whether to backtest the model or predict value bets.<br><br>
+            self.streamed_message = """Choose whether to backtest the model or predict value bets.<br><br>
 
             Backtesting uses 3-fold time-ordered cross-validation with a constant betting
             stake of 50 and an initial cash balance of 10000. After backtesting, the
@@ -1013,11 +940,7 @@ class ModelLoadingState(State):
 
             The model can also predict value bets using the fixtures data. The model is
             fitted to the entire training set before making predictions."""
-            self.streamed_message = ''
-            for char in message:
-                await asyncio.sleep(DELAY)
-                self.streamed_message += char
-                yield
+
         elif self.visibility_level == VISIBILITY_LEVELS_MODEL_LOADING['evaluation']:
             dataloader = cloudpickle.loads(bytes(cast(str, self.dataloader_serialized), 'iso8859_16'))
             if hasattr(dataloader, 'odds_type_') and hasattr(dataloader, 'drop_na_thres_'):
